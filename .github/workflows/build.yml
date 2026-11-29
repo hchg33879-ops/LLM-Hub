@@ -1,10 +1,9 @@
 name: Build Android APK
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -17,24 +16,29 @@ jobs:
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: "17"
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
 
-      - name: Accept Android SDK licenses
-        run: |
-          mkdir -p "$ANDROID_HOME/licenses" || true
-          echo "8933bad161af4b78b86e830560247632a09ef197" > "$ANDROID_HOME/licenses/android-sdk-license"
-          echo "d56f5187473751e9f9a1b67678088264f4244fe0" >> "$ANDROID_HOME/licenses/android-sdk-license"
-          echo "24333f8a63b6825ea9c5514f8342829b006d2f3d" >> "$ANDROID_HOME/licenses/android-sdk-license"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Build debug APK
-        working-directory: ./android
+      - name: Accept all SDK & NDK licenses
         run: |
-          chmod +x ./gradlew
-          ./gradlew assembleDebug
+          yes | sdkmanager --licenses || true
+          sdkmanager --update || true
+          yes | sdkmanager --licenses || true
+
+      - name: Grant execute permission for gradlew
+        working-directory: android
+        run: chmod +x gradlew
+
+      - name: Build Debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: app-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
