@@ -20,6 +20,15 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Prepare Gradle wrapper
+        run: |
+          if [ ! -f ./gradlew ]; then
+            gradle wrapper || true
+          fi
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+          fi
+
       - name: Build debug APK
         run: ./gradlew assembleDebug
 
